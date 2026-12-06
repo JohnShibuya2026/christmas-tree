@@ -1617,29 +1617,32 @@ function readBless(){
            m: document.getElementById('inMsg').value.trim(),
            f: document.getElementById('inFrom').value.trim() };
 }
-function blessHash(){
-  return '#b=' + btoa(unescape(encodeURIComponent(JSON.stringify(readBless()))));
+function blessQuery(){
+  return '?b=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(readBless())))));
 }
 document.getElementById('diyGo').addEventListener('click', () => {
   const o = readBless();
   applyBlessing(o.t, o.m, o.f, true);
-  history.replaceState(null, '', blessHash());
+  history.replaceState(null, '', location.pathname + blessQuery());
 });
 document.getElementById('diyCopy').addEventListener('click', async (e) => {
-  history.replaceState(null, '', blessHash());
+  history.replaceState(null, '', location.pathname + blessQuery());
   try { await navigator.clipboard.writeText(location.href); e.target.textContent = '已复制 ✓'; }
   catch { e.target.textContent = '请手动复制地址栏链接'; }
   setTimeout(() => { e.target.textContent = '复制链接'; }, 1800);
 });
-if (location.hash.startsWith('#b=')){
+(function(){
+  let raw = new URLSearchParams(location.search).get('b');
+  if (!raw && location.hash.startsWith('#b=')) raw = location.hash.slice(3);
+  if (!raw) return;
   try {
-    const o = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3)))));
+    const o = JSON.parse(decodeURIComponent(escape(atob(raw))));
     document.getElementById('inTo').value = o.t || '';
     document.getElementById('inMsg').value = o.m || '';
     document.getElementById('inFrom').value = o.f || '';
     applyBlessing(o.t || '', o.m || '', o.f || '', false);
   } catch {}
-}
+})();
 
 window.addEventListener('resize', resize);
 resize();
