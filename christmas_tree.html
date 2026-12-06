@@ -1625,9 +1625,14 @@ document.getElementById('diyGo').addEventListener('click', () => {
   applyBlessing(o.t, o.m, o.f, true);
   history.replaceState(null, '', location.pathname + blessQuery());
 });
+function shareURL(){
+  const dir = location.pathname.replace(/[^/]*$/, '');
+  return location.origin + dir + 'share.html' + blessQuery();
+}
 document.getElementById('diyCopy').addEventListener('click', async (e) => {
-  history.replaceState(null, '', location.pathname + blessQuery());
-  try { await navigator.clipboard.writeText(location.href); e.target.textContent = '已复制 ✓'; }
+  const url = shareURL();
+  history.replaceState(null, '', url);
+  try { await navigator.clipboard.writeText(url); e.target.textContent = '已复制 ✓'; }
   catch { e.target.textContent = '请手动复制地址栏链接'; }
   setTimeout(() => { e.target.textContent = '复制链接'; }, 1800);
 });
@@ -1637,10 +1642,11 @@ document.getElementById('diyCopy').addEventListener('click', async (e) => {
   if (!raw) return;
   try {
     const o = JSON.parse(decodeURIComponent(escape(atob(raw))));
-    document.getElementById('inTo').value = o.t || '';
-    document.getElementById('inMsg').value = o.m || '';
-    document.getElementById('inFrom').value = o.f || '';
+    const setV = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+    setV('inTo', o.t || ''); setV('inMsg', o.m || ''); setV('inFrom', o.f || '');
     applyBlessing(o.t || '', o.m || '', o.f || '', false);
+    const db = document.getElementById('diyBtn'); if (db) db.style.display = 'none';
+    if (diyPanel) diyPanel.style.display = 'none';
   } catch {}
 })();
 
