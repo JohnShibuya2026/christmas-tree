@@ -1051,19 +1051,23 @@ function drawTreeBody(t, prog, theta, sk, meteor){
     }
   }
 
-  /* 照片水晶球：挂在树身正面（不随树旋转消失），玻璃球里嵌用户相册照片 */
+  /* 照片水晶球：锚在树身上随树旋转（转到背面自动隐去），玻璃球里嵌用户相册照片 */
   for (let i = 0; i < photoBalls.length; i++){
     const slot = PHOTO_SLOTS[i], pb = photoBalls[i];
     const lc = local(slot.h);
     if (lc <= 0) continue;
     const rr = baseR * Math.pow(1 - slot.h, .92) * 1.02 * skirtK(slot.h);
-    const pr = proj(Math.PI / 2 - theta + slot.da, rr, slot.h, theta, sk, .35 + i * .2);
-    const sw = Math.sin(t * .9 + i * 1.7) * .10;
-    const R = 30 * pr.s * easeOut(Math.min(1, lc * 1.4)) * (i === 0 ? 1.25 : .92);
-    if (R < 4) continue;
-    const bx = pr.x + Math.sin(sw) * R * .8, by = pr.y + R * .9;
+    const pr = proj(slot.a, rr, slot.h, theta, sk, .35 + i * .2);
+    if (pr.z < -.25) continue;
+    const fadeA = pr.z >= 0 ? 1 : Math.max(.4, 1 + pr.z * 2.2);
+    ctx.globalAlpha = fadeA;
+    const sw = Math.sin(t * .9 + i * 1.7) * .12;
+    const R = 20 * pr.s * easeOut(Math.min(1, lc * 1.4)) * (i === 0 ? 1.15 : .92);
+    if (R < 3) continue;
+    const len = R * 1.05 + 4;
+    const bx = pr.x + Math.sin(sw) * len, by = pr.y + Math.cos(sw) * len;
     ctx.strokeStyle = 'rgba(205,228,255,.4)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(pr.x, pr.y - R * .4); ctx.lineTo(bx, by - R - 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(bx, by - R - 5); ctx.stroke();
     const og = ctx.createRadialGradient(bx, by, R * .4, bx, by, R * 1.45);
     og.addColorStop(0, 'rgba(170,215,255,.20)'); og.addColorStop(1, 'rgba(170,215,255,0)');
     ctx.fillStyle = og; ctx.beginPath(); ctx.arc(bx, by, R * 1.45, 0, 7); ctx.fill();
@@ -1094,7 +1098,7 @@ function drawTreeBody(t, prog, theta, sk, meteor){
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(255,236,190,.9)'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.arc(bx, by - R - 10, 3, 0, 7); ctx.stroke();
-    ctx.globalAlpha = .55 + .45 * Math.sin(t * 2.2 + i * 2.1);
+    ctx.globalAlpha = fadeA * (.55 + .45 * Math.sin(t * 2.2 + i * 2.1));
     const sd = R * .5;
     ctx.drawImage(SPRITES[0], bx - R * .62 - sd / 2, by - R * .68 - sd / 2, sd, sd);
     ctx.globalAlpha = 1;
@@ -1656,7 +1660,7 @@ function applyBlessing(to, msg, from, celebrate){
 const diyPanel = document.getElementById('diyPanel');
 /* ---------------- 照片水晶球（本地相册，照片不上传、不进链接） ---------------- */
 let photoBalls = [];   // {img: 512×512 方形画布}
-const PHOTO_SLOTS = [ { h: .40, da: 0 }, { h: .58, da: -.78 }, { h: .24, da: .78 } ];
+const PHOTO_SLOTS = [ { h: .40, a: .5 }, { h: .58, a: 2.6 }, { h: .24, a: 4.5 } ];
 function updatePhotoUI(){
   const c = document.getElementById('photoClear');
   if (c) c.style.display = photoBalls.length ? '' : 'none';
