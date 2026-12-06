@@ -246,7 +246,7 @@ const QUALITY = [
 ];
 let qLevel = 0, RS = 1, fpsEMA = 60, qCheckT = 0, qUpStreak = 0, qAuto = true;
 function applyQuality(){
-  RS = Math.min(window.devicePixelRatio || 1, 2) * QUALITY[qLevel].rs;
+  RS = Math.min(window.devicePixelRatio || 1, 3) * QUALITY[qLevel].rs;
   cvs.width = Math.round(W * RS); cvs.height = Math.round(H * RS);
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
 }
