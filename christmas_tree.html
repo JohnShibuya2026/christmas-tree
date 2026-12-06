@@ -1078,7 +1078,7 @@ function drawTreeBody(t, prog, theta, sk, meteor){
     const fadeA = pr.z >= 0 ? 1 : Math.max(.4, 1 + pr.z * 2.2);
     ctx.globalAlpha = fadeA;
     const sw = Math.sin(t * .9 + i * 1.7) * .12;
-    const R = 20 * pr.s * easeOut(Math.min(1, lc * 1.4)) * (i === 0 ? 1.15 : .92);
+    const R = 10 * pr.s * easeOut(Math.min(1, lc * 1.4)) * (i === 0 ? 1.15 : .92);
     if (R < 3) continue;
     const len = R * 1.05 + 4;
     const bx = pr.x + Math.sin(sw) * len, by = pr.y + Math.cos(sw) * len;
@@ -1107,13 +1107,14 @@ function drawTreeBody(t, prog, theta, sk, meteor){
     ctx.beginPath(); ctx.arc(bx, by, R - .6, 0, 7); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.85)';
     ctx.beginPath(); ctx.arc(bx, by, R - .6, -2.35, -1.55); ctx.stroke();
+    const capW = Math.max(3, R * .24), capH = Math.max(4, R * .3);
     ctx.fillStyle = '#d9b878';
     ctx.beginPath();
-    ctx.moveTo(bx - 5, by - R - 1); ctx.lineTo(bx + 5, by - R - 1);
-    ctx.lineTo(bx + 3.4, by - R - 7); ctx.lineTo(bx - 3.4, by - R - 7);
+    ctx.moveTo(bx - capW, by - R - 1); ctx.lineTo(bx + capW, by - R - 1);
+    ctx.lineTo(bx + capW * .68, by - R - 1 - capH); ctx.lineTo(bx - capW * .68, by - R - 1 - capH);
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(255,236,190,.9)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(bx, by - R - 10, 3, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx, by - R - 1 - capH - 2.5, Math.max(2, R * .13), 0, 7); ctx.stroke();
     ctx.globalAlpha = fadeA * (.55 + .45 * Math.sin(t * 2.2 + i * 2.1));
     const sd = R * .5;
     ctx.drawImage(SPRITES[0], bx - R * .62 - sd / 2, by - R * .68 - sd / 2, sd, sd);
