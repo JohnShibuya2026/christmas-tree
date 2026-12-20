@@ -1659,6 +1659,7 @@ function applyBlessing(to, msg, from, celebrate){
   }
 }
 const diyPanel = document.getElementById('diyPanel');
+document.getElementById('diyBtn')?.addEventListener('click', () => diyPanel.classList.toggle('open'));
 /* ---------------- 照片水晶球（本地相册，照片不上传、不进链接） ---------------- */
 let photoBalls = [];   // {img: 512×512 方形画布}
 const PHOTO_SLOTS = [ { h: .40, a: .5 }, { h: .58, a: 2.6 }, { h: .24, a: 4.5 } ];
@@ -1698,10 +1699,22 @@ function readBless(){
 function blessQuery(){
   return '?b=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(readBless())))));
 }
+document.getElementById('diyGo')?.addEventListener('click', () => {
+  const o = readBless();
+  applyBlessing(o.t, o.m, o.f, true);
+  history.replaceState(null, '', location.pathname + blessQuery());
+});
 function shareURL(){
   const dir = location.pathname.replace(/[^/]*$/, '');
   return location.origin + dir + 'share.html' + blessQuery();
 }
+document.getElementById('diyCopy')?.addEventListener('click', async (e) => {
+  const url = shareURL();
+  history.replaceState(null, '', url);
+  try { await navigator.clipboard.writeText(url); e.target.textContent = '已复制 ✓'; }
+  catch { e.target.textContent = '请手动复制地址栏链接'; }
+  setTimeout(() => { e.target.textContent = '复制链接'; }, 1800);
+});
 (function(){
   let raw = new URLSearchParams(location.search).get('b');
   if (!raw && location.hash.startsWith('#b=')) raw = location.hash.slice(3);

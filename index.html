@@ -106,44 +106,11 @@
   }
   #diyPanel .photoBtn:hover{ background:rgba(120,180,240,.3); }
   #diyPanel .diyHint{ margin-top:10px; font-size:11px; line-height:1.6; color:rgba(170,205,240,.55); }
-
-  /* Polar Nocturne */
-  body { color:#e7f2ff; -webkit-font-smoothing:antialiased; }
-  #edition {
-    position:fixed; top:max(24px,env(safe-area-inset-top)); left:clamp(20px,4vw,64px);
-    z-index:8; pointer-events:none; color:#c7dfec;
-    font-family:Arial,"Microsoft YaHei",sans-serif;
-  }
-  #edition .eyebrow { display:flex; align-items:center; gap:10px; font-size:10px; letter-spacing:.3em; color:#d9c397; }
-  #edition .eyebrow::before { content:""; width:26px; height:1px; background:#d9c397; }
-  #edition .name { margin-top:9px; font-family:Georgia,"Songti SC",serif; font-size:clamp(19px,2.4vw,32px); font-weight:400; letter-spacing:.04em; }
-  #edition .detail { margin-top:6px; font-size:10px; letter-spacing:.18em; color:#a8c4d8; }
-  #sidePoem { left:clamp(20px,4vw,64px); gap:15px; }
-  #sidePoem span { opacity:.55; letter-spacing:.12em; }
-  #mainTitle { font-family:Georgia,"Times New Roman",serif; font-style:italic; letter-spacing:-.045em; color:#fff4dd;
-    text-shadow:0 0 24px rgba(239,202,141,.45),0 0 65px rgba(129,190,255,.35); }
-  #subTitle { color:#c3d8e9; letter-spacing:.32em; text-indent:.32em; }
-  #caption::before { content:"✧"; display:block; color:#e6c792; font-size:15px; margin-bottom:5px; }
-  #diyBtn { right:clamp(20px,4vw,64px); bottom:40px; color:#f4e5c6; border-color:rgba(225,197,148,.48);
-    background:rgba(13,27,43,.72); padding:11px 19px; letter-spacing:.12em; }
-  #diyPanel { right:clamp(20px,4vw,64px); bottom:90px; background:rgba(9,22,39,.94); border-color:rgba(225,197,148,.38); }
-  #diyPanel .diyTitle { color:#f4e5c6; }
-  #credit { right:clamp(20px,4vw,64px); bottom:17px; color:#a9bdce; letter-spacing:.1em; }
-  @media(max-width:680px) {
-    #sidePoem { display:none; }
-    #edition .detail { display:none; }
-    #diyBtn { bottom:26px; padding:9px 14px; }
-    #credit { display:none; }
-    #diyPanel { bottom:76px; max-width:calc(100vw - 40px); }
-    #caption { max-width:95vw; }
-    #subTitle { white-space:normal; letter-spacing:.12em; }
-  }
 </style>
 </head>
 <body>
 
-<canvas id="scene" aria-label="极光雪原上的动态圣诞树"></canvas>
-<header id="edition"><div class="eyebrow">WINTER SOLSTICE · 01</div><div class="name">极光圣诞夜</div><div class="detail">POLAR NOCTURNE</div></header>
+<canvas id="scene"></canvas>
 <div id="vignette"></div>
 <div id="sidePoem"></div>
 <div id="caption">
@@ -228,36 +195,32 @@ const BANDS = [
   { base:.10, amp:20, len:.0045, sp:.14, thick:44, col:'168,120,255', a:.20, ph:4.4 },
   { base:.30, amp:26, len:.0022, sp:.06, thick:110, col:'60,200,220', a:.14, ph:1.2 }
 ];
-let auroraTick = -1;
 function drawAurora(t){
-  const w=auroraCvs.width, h=auroraCvs.height;
-  const tick=Math.floor(t*8);
-  if(tick===auroraTick && auroraCvs._w===w && auroraCvs._h===h) return;
-  auroraTick=tick; auroraCvs._w=w; auroraCvs._h=h;
-  actx.clearRect(0,0,w,h);
-  actx.save();
-  actx.globalCompositeOperation='lighter';
-  for(let band=0;band<3;band++){
-    const color=['49,224,174','65,155,245','159,101,244'][band];
-    for(let x=0;x<w;x+=1.6){
-      const u=x/w;
-      const wave=Math.sin(u*7.2+t*.14+band*1.6)*.065
-        +Math.sin(u*15-t*.09+band)*.022;
-      const y=h*(.23+band*.105+wave);
-      const ripple=.5+.5*Math.sin(u*113+Math.sin(u*29)*2+t*.18);
-      const edge=Math.pow(Math.max(0,Math.sin(Math.PI*u)),.45);
-      const strength=(.12+.20*ripple)*edge;
-      const length=h*(.20+.16*ripple);
-      const g=actx.createLinearGradient(x,y-length,x,y+length*.16);
-      g.addColorStop(0,'rgba('+color+',0)');
-      g.addColorStop(.52,'rgba('+color+','+strength*.35+')');
-      g.addColorStop(.83,'rgba('+color+','+strength+')');
-      g.addColorStop(1,'rgba('+color+',0)');
-      actx.fillStyle=g;
-      actx.fillRect(x,y-length,2.5,length*1.16);
+  const w = auroraCvs.width, h = auroraCvs.height;
+  actx.clearRect(0, 0, w, h);
+  actx.globalCompositeOperation = 'lighter';
+  for (const b of BANDS){
+    const yBase = b.base * h;
+    actx.beginPath();
+    for (let x = 0; x <= w; x += 4){
+      const y = yBase + Math.sin(x*b.len + t*b.sp + b.ph)*b.amp
+                      + Math.sin(x*b.len*2.7 + t*b.sp*1.6 + b.ph*2)*b.amp*.32;
+      x === 0 ? actx.moveTo(x, y) : actx.lineTo(x, y);
     }
+    for (let x = w; x >= 0; x -= 4){
+      const y = yBase + Math.sin(x*b.len + t*b.sp + b.ph)*b.amp
+                      + Math.sin(x*b.len*2.7 + t*b.sp*1.6 + b.ph*2)*b.amp*.32 + b.thick;
+      actx.lineTo(x, y);
+    }
+    actx.closePath();
+    const g = actx.createLinearGradient(0, yBase - b.amp, 0, yBase + b.thick + b.amp);
+    g.addColorStop(0,   `rgba(${b.col},0)`);
+    g.addColorStop(.45, `rgba(${b.col},${b.a})`);
+    g.addColorStop(1,   `rgba(${b.col},0)`);
+    actx.fillStyle = g;
+    actx.fill();
   }
-  actx.restore();
+  actx.globalCompositeOperation = 'source-over';
 }
 
 /* ---------------- 动画状态 ---------------- */
@@ -687,113 +650,61 @@ function drawSky(t){
   ctx.restore();
 }
 
-/* 冰原与远山 */
-let landscapeCache=null, landscapeKey='';
-function makeLandscape(){
-  const key=[W,H,horizonY,treeH].join('/');
-  if(landscapeCache && key===landscapeKey)return landscapeCache;
-  landscapeKey=key;
-  const layer=document.createElement('canvas');
-  const lh=Math.ceil(treeH*.52+12);
-  layer.width=Math.ceil(W); layer.height=lh;
-  const g=layer.getContext('2d');
-  let state=420;
-  const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
-  for(let k=0;k<3;k++){
-    const floor=lh-5-k*1;
-    const pts=[];
-    const step=Math.max(18,W/38);
-    for(let x=-step;x<=W+step;x+=step){
-      const v=.45+.30*Math.sin(x/(W||1)*19+k*2)+.18*Math.sin(x/(W||1)*43+k);
-      const height=treeH*(.44-k*.105)*Math.max(.1,v+rand()*.24);
-      pts.push([x,floor-height]);
-    }
-    const grad=g.createLinearGradient(0,0,0,lh);
-    grad.addColorStop(0,['#6b88ac','#466b89','#24465d'][k]);
-    grad.addColorStop(1,['#253c60','#17334d','#102437'][k]);
-    g.fillStyle=grad;g.beginPath();g.moveTo(-step,floor+5);
-    for(const p of pts)g.lineTo(p[0],p[1]);
-    g.lineTo(W+step,floor+5);g.closePath();g.fill();
-    for(let i=1;i<pts.length-1;i++){
-      const p=pts[i], q=pts[i+1];
-      if(p[1]>pts[i-1][1]||p[1]>q[1])continue;
-      const foot=p[0]+step*(rand()*.7-.25);
-      g.fillStyle='rgba(173,211,234,'+(.12+(2-k)*.07)+')';
-      g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);
-      g.lineTo(foot,floor-3);g.lineTo(p[0]-step*.42,p[1]+(floor-p[1])*.33);
-      g.closePath();g.fill();
-      if(k<2){
-        g.fillStyle='rgba(213,235,250,.38)';
-        g.beginPath();g.moveTo(p[0],p[1]);
-        g.lineTo(p[0]+step*.58,p[1]+(q[1]-p[1])*.58);
-        g.lineTo(p[0]+step*.12,p[1]+(floor-p[1])*.20);
-        g.lineTo(p[0]-step*.38,p[1]+(floor-p[1])*.24);
-        g.closePath();g.fill();
-      }
-    }
+function drawIce(t){
+  const g = ctx.createLinearGradient(0, horizonY, 0, H);
+  g.addColorStop(0, '#0d1f36'); g.addColorStop(.12, '#0a1828'); g.addColorStop(1, '#04090f');
+  ctx.fillStyle = g; ctx.fillRect(0, horizonY, W, H);
+  ctx.save();
+  ctx.globalAlpha = .10;
+  ctx.translate(0, horizonY * 2);
+  ctx.scale(1, -0.42);
+  ctx.drawImage(auroraCvs, 0, 0, W, horizonY * 1.02);
+  ctx.restore();
+  ctx.save();
+  for (let i = 0; i < 26; i++){
+    const x = (i * 197.3) % W, y = horizonY + 8 + ((i * 89.7) % (H - horizonY - 16));
+    const a = .05 + .06 * (0.5 + 0.5 * Math.sin(t * .7 + i * 1.7));
+    ctx.fillStyle = `rgba(204,232,255,${a})`;
+    ctx.fillRect(x, y, 22 + (i % 5) * 9, 1);
   }
-  for(let x=0;x<W;x+=3+rand()*5){
-    const ht=treeH*(.013+rand()*.039), y=lh-4;
-    g.fillStyle=rand()>.5?'#0b2032':'#10283a';
-    g.beginPath();g.moveTo(x,y-ht);
-    for(let j=1;j<=3;j++){
-      const yy=y-ht+ht*j/3, ww=ht*j*.105;
-      g.lineTo(x-ww,yy);g.lineTo(x-ww*.5,yy-ht*.08);
-    }
-    g.lineTo(x+ht*.33,y);
-    for(let j=3;j>=1;j--){
-      const yy=y-ht+ht*j/3, ww=ht*j*.105;
-      g.lineTo(x+ww,yy);g.lineTo(x+ww*.5,yy-ht*.08);
-    }
-    g.closePath();g.fill();
+  ctx.restore();
+}
+
+/* 雪山剪影（两层，种子化伪随机峰线） */
+function ridge(amp, seed, col){
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(-4, horizonY + 4);
+  for (let x = -4; x <= W + 40; x += 46){
+    const y = horizonY - (Math.abs(Math.sin(x * .011 + seed) * .6 + Math.sin(x * .004 + seed * 2.7) * .55) * amp + 4);
+    ctx.lineTo(x, y);
   }
-  landscapeCache={layer,lh};
-  return landscapeCache;
+  ctx.lineTo(W + 4, horizonY + 4);
+  ctx.closePath(); ctx.fill();
 }
 function drawMountains(){
-  const {layer,lh}=makeLandscape();
-  ctx.drawImage(layer,0,horizonY-lh+5,W,lh);
-  const mist=ctx.createLinearGradient(0,horizonY-9,0,horizonY+20);
-  mist.addColorStop(0,'rgba(150,210,230,0)');
-  mist.addColorStop(.38,'rgba(150,210,230,.17)');
-  mist.addColorStop(1,'rgba(150,210,230,0)');
-  ctx.fillStyle=mist;ctx.fillRect(0,horizonY-9,W,29);
-}
-function drawIce(t){
-  const g=ctx.createLinearGradient(0,horizonY,0,H);
-  g.addColorStop(0,'#25465d');g.addColorStop(.18,'#153347');
-  g.addColorStop(.65,'#0a1d30');g.addColorStop(1,'#050d1b');
-  ctx.fillStyle=g;ctx.fillRect(0,horizonY,W,H-horizonY+100);
-  ctx.save();
-  ctx.beginPath();ctx.rect(0,horizonY,W,H-horizonY+80);ctx.clip();
-  ctx.save();
-  ctx.translate(0,horizonY*2);ctx.scale(1,-.63);
-  ctx.globalAlpha=.23;
-  ctx.drawImage(auroraCvs,0,0,W,horizonY*1.02);
-  ctx.restore();
-  const depth=Math.max(1,H-horizonY);
-  for(let i=0;i<130;i++){
-    const u=(i*0.61803398875)%1, v=(i*0.41421356)%1;
-    const y=horizonY+u*u*depth;
-    const x=v*W;
-    ctx.strokeStyle='rgba(171,224,244,'+(.025+.075*(1-u))+')';
-    ctx.lineWidth=.6+u*.55;
-    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+8+u*42,y);ctx.stroke();
+  ridge(treeH * .16, 1.7, 'rgba(13,30,52,.85)');
+  ridge(treeH * .10, 4.9, 'rgba(8,20,38,.95)');
+  /* 远山松林剪影：地平线上一排小松树，夜空和冰面之间多一层 */
+  ctx.fillStyle = 'rgba(5,14,26,.92)';
+  for (let i = 0; i < 16; i++){
+    const px = (i * 67.3 + 31) % (W + 40) - 20;
+    const ph2 = treeH * (.028 + .022 * Math.abs(Math.sin(i * 2.3 + 1.1)));
+    const pw = ph2 * .42;
+    ctx.beginPath();
+    ctx.moveTo(px, horizonY + 2);
+    ctx.lineTo(px - pw, horizonY + 2);
+    ctx.lineTo(px - pw * .45, horizonY - ph2 * .55);
+    ctx.lineTo(px - pw * .72, horizonY - ph2 * .55);
+    ctx.lineTo(px, horizonY - ph2);
+    ctx.lineTo(px + pw * .72, horizonY - ph2 * .55);
+    ctx.lineTo(px + pw * .45, horizonY - ph2 * .55);
+    ctx.lineTo(px + pw, horizonY + 2);
+    ctx.closePath(); ctx.fill();
   }
-  for(let i=0;i<18;i++){
-    const x=((i*.6180339+.12)%1)*W;
-    const y=horizonY+depth*(.32+((i*.371)%1)*.68);
-    const len=depth*(.06+((i*.231)%1)*.20);
-    const dir=i%2?1:-1;
-    ctx.strokeStyle='rgba(140,200,225,.16)';ctx.lineWidth=.85;
-    ctx.beginPath();ctx.moveTo(x,y);
-    ctx.lineTo(x+dir*len*.6,y+len*.19);
-    ctx.lineTo(x+dir*len*1.2,y+len*.27);
-    ctx.lineTo(x+dir*len*1.8,y+len*.60);
-    ctx.moveTo(x+dir*len*.6,y+len*.19);
-    ctx.lineTo(x+dir*len*.9,y-len*.08);ctx.stroke();
-  }
-  ctx.restore();
+  const lg = ctx.createLinearGradient(0, horizonY - 1, 0, horizonY + 26);
+  lg.addColorStop(0, 'rgba(180,220,255,.26)'); lg.addColorStop(1, 'rgba(180,220,255,0)');
+  ctx.fillStyle = lg; ctx.fillRect(0, horizonY - 1, W, 27);
 }
 
 function drawRipples(t){
