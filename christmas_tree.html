@@ -1499,7 +1499,7 @@ function frame(now){
   if (rawDt > 0 && rawDt < 250) fpsEMA += (1000 / rawDt - fpsEMA) * .04;
   if (qAuto && elapsed > 1200 && now - qCheckT > 1500){
     qCheckT = now;
-    if (fpsEMA < 45 && qLevel < 3){ qLevel++; applyQuality(); qUpStreak = 0; }
+    if (false && fpsEMA < 45 && qLevel < 3){ qLevel++; applyQuality(); qUpStreak = 0; }
     else if (fpsEMA > 57){ if (++qUpStreak >= 2 && qLevel > 0){ qLevel--; applyQuality(); qUpStreak = 0; } }
     else qUpStreak = 0;
   }
