@@ -1285,7 +1285,7 @@ function drawTopStar(t, scaleIn){
   ctx.restore();
   ctx.save();
   ctx.shadowColor='rgba(255,210,120,.95)';ctx.shadowBlur=24;
-  starPath(ctx, x, y, R, Math.sin(t * .6) * .05);
+  ctx.translate(x,y);ctx.scale(Math.max(.25,Math.abs(Math.cos(yawOff))),1);starPath(ctx, 0, 0, R, Math.sin(t * .6) * .05 + yawOff*.15);ctx.translate(-x,-y);
   const sg = ctx.createRadialGradient(x, y, 1, x, y, R);
   sg.addColorStop(0,'#fffdf2');sg.addColorStop(.65,'#ffe59a');sg.addColorStop(1,'#ffbf66');
   ctx.fillStyle = sg; ctx.fill();
