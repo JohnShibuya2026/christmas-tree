@@ -567,7 +567,6 @@ cvs.addEventListener('pointerup', () => {
     const now = performance.now();
     const formed = now - startT > INTRO_MS + DRAW_MS + 200;
     if (formed && scatterStart < 0) scatterStart = now;
-    else if (!formed) reset(now);
   }
 });
 cvs.addEventListener('pointercancel', () => { dragging = false; });
