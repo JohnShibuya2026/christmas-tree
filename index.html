@@ -1237,7 +1237,7 @@ function drawReflection(t, theta, sk){
 /* 树顶主星（脉冲星芒 + 八向射线） */
 function drawTopStar(t, scaleIn){
   if (scaleIn <= .01) return;
-  const x = cx, y = topY - 4;
+  const x = cx, y = topY - 4 + viewPitch * treeH * .35;
   const pulse = .90 + .10 * Math.cos(t * 2.0);
   const R = 24 * (1 + .04 * Math.sin(t * 2.2)) * scaleIn;
   ctx.save();
