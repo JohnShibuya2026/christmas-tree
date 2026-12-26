@@ -147,6 +147,29 @@
     #diyBtn{left:16px;right:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
     #diyPanel{left:16px;right:auto;bottom:calc(58px + env(safe-area-inset-bottom));max-height:75vh;overflow:auto}
   }
+  #gate{position:fixed;inset:0;z-index:1000;text-align:center;color:#fff3da;font-family:"Songti SC",STSong,serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;transition:opacity 1s;background:radial-gradient(circle at 50% 51%,transparent 18%,rgba(5,3,20,.72) 75%)}
+  #gate.off{opacity:0;pointer-events:none}
+  #gate .gt{position:absolute;left:16px;right:16px;top:19%}
+  #gate small{font:italic 13px Georgia,serif;letter-spacing:.42em;color:#c9b8ff}
+  #gTo{font-weight:400;font-size:30px;letter-spacing:.2em;margin:14px 0 10px;text-shadow:0 0 22px rgba(255,200,230,.7)}
+  #gFrom{font-size:14px;letter-spacing:.24em;color:#bfd6ff}
+  #ring{position:absolute;left:50%;top:calc(50% + 6px);width:212px;height:212px;transform:translate(-50%,-50%) rotate(-90deg);fill:none;overflow:visible}
+  #ring circle{stroke:rgba(255,255,255,.18);stroke-width:.6}
+  #ring #arc{stroke:#ffe3a6;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:296;stroke-dashoffset:296;filter:drop-shadow(0 0 4px #ffc978)}
+  #gate .gh{position:absolute;left:0;right:0;top:calc(50% + 138px);letter-spacing:.4em;font-size:15px;animation:breathe 2.4s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.35}}
+  #line{position:fixed;left:24px;right:24px;top:14%;text-align:center;pointer-events:none;opacity:0;font:16px/2 "Songti SC",STSong,serif;letter-spacing:.3em;color:#fff1d2;text-shadow:0 0 12px rgba(20,10,50,.9),0 0 18px rgba(255,190,230,.6);z-index:40}
+  .pill{position:fixed;z-index:40;border:1px solid rgba(255,230,180,.35);border-radius:20px;background:rgba(10,16,40,.5);color:#f6e8c8;padding:8px 14px;font-size:13px}
+  #skip{right:16px;bottom:120px;display:none}
+  #again{left:142px;bottom:calc(11px + env(safe-area-inset-bottom));display:none}
+  body.pre #diyBtn,body.pre #diyPanel,body.pre #musicBtn{opacity:0;pointer-events:none}
+  #wish{position:fixed;left:50%;top:42%;width:min(300px,82vw);transform:translate(-50%,-40%) scale(.85);opacity:0;pointer-events:none;z-index:50;padding:26px 24px 20px;text-align:center;border-radius:20px;border:1px solid rgba(255,224,170,.55);background:linear-gradient(160deg,rgba(44,30,86,.93),rgba(12,30,58,.93));box-shadow:0 0 50px rgba(255,190,220,.35);color:#fff4df;font-family:"Songti SC",STSong,serif;transition:.45s cubic-bezier(.2,1.5,.4,1)}
+  #wish.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  #wish small{letter-spacing:.3em;color:#d9c4ff;font-size:11px}
+  #wish p{font-size:18px;line-height:1.9;margin:12px 0;letter-spacing:.06em}
+  #wish em{font:italic 12px Georgia,serif;opacity:.6}
+  #caption.show #mainTitle{animation:bloom 2s ease-out}
+  @keyframes bloom{from{filter:blur(14px) drop-shadow(0 0 30px #ffd9a0);transform:scale(1.12);opacity:0}}
 </style>
 </head>
 <body>
@@ -162,6 +185,11 @@
   <div id="fromLine"></div>
 </div>
 <div id="credit">jo桑</div>
+<div id="line"></div>
+<button id="skip" class="pill">跳过 ›</button><button id="again" class="pill">↻ 重看</button>
+<div id="wish"></div>
+<div id="gate"><div class="gt"><small>A GIFT FOR YOU</small><h2 id="gTo">今晚的极光</h2><p id="gFrom">有一份礼物在等你</p></div>
+<svg id="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/><circle id="arc" cx="50" cy="50" r="47"/></svg><div class="gh">长按 · 点亮它</div></div>
 <button id="diyBtn">✦ 定制祝福</button>
 <div id="diyPanel">
   <div class="diyTitle">给 TA 的祝福</div>
@@ -231,6 +259,7 @@ const BANDS = [
   { base:.10, amp:20, len:.0045, sp:.14, thick:44, col:'168,120,255', a:.20, ph:4.4 },
   { base:.30, amp:26, len:.0022, sp:.06, thick:110, col:'60,200,220', a:.14, ph:1.2 }
 ];
+let gated=true,hold=0,pressing=false,surge=0;
 const CURTAINS=['60,255,170','45,215,235','150,110,255','255,120,200'].map(c=>{const e=document.createElement('canvas');e.width=1;e.height=256;const g=e.getContext('2d'),l=g.createLinearGradient(0,0,0,256);
   l.addColorStop(0,`rgba(${c},0)`);l.addColorStop(.6,`rgba(${c},.35)`);l.addColorStop(.86,`rgba(${c},1)`);l.addColorStop(1,`rgba(${c},0)`);g.fillStyle=l;g.fillRect(0,0,1,256);return e});
 let auroraTick=-1;
@@ -240,7 +269,7 @@ function drawAurora(t){
   actx.clearRect(0,0,w,h);actx.globalCompositeOperation='lighter';
   [[.40,.26,.42],[.52,.22,.30],[.30,.22,.28],[.62,.18,.18]].forEach(([base,len,al],b)=>{
     for(let x=0;x<w;x+=1){const u=x/w,y=h*(base+.13*Math.sin(u*4.2+t*.2+b*1.7)+.045*Math.sin(u*10-t*.33+b*2)),L=h*(len+.08*Math.sin(u*8+t*.4+b*3));
-      actx.globalAlpha=al*(.8+.2*Math.sin(u*33+Math.sin(u*9+t*.5)*3))*(.75+.25*Math.sin(u*5-t*.27+b*2.3))*Math.pow(Math.sin(Math.PI*(u*.94+.03)),.4);
+      actx.globalAlpha=al*(1+surge)*(.8+.2*Math.sin(u*33+Math.sin(u*9+t*.5)*3))*(.75+.25*Math.sin(u*5-t*.27+b*2.3))*Math.pow(Math.sin(Math.PI*(u*.94+.03)),.4);
       actx.drawImage(CURTAINS[b],x,y-L,1,L)}
   });
   actx.globalAlpha=1;
@@ -546,30 +575,38 @@ function reset(now){
   captionEl.classList.remove('show');
 }
 /* 鼠标/触摸操控：拖动旋转+俯仰（带惯性），滚轮缩放，轻点仍是散开/重播 */
-let dragging = false, dragMoved = 0, lastPX = 0, lastPY = 0, downT = 0;
-cvs.addEventListener('pointerdown', (e) => {
-  dragging = true; dragMoved = 0; yawVel = 0;
-  lastPX = e.clientX; lastPY = e.clientY; downT = performance.now();
-  try { cvs.setPointerCapture(e.pointerId); } catch {}
-  cvs.style.cursor = 'grabbing';
+let dragging=false,dragMoved=0,lastPX=0,lastPY=0,pressTimer=0,pinched=false;
+let view=null,boxes=[],opened=[],hinted=false,lineAt=-1;
+const pts=new Map(),spread=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+const formedNow=()=>!gated&&performance.now()-startT>INTRO_MS+DRAW_MS+200;
+const toWorld=(x,y)=>{const k=cvs.width/W;return view.inverse().transformPoint({x:x*k,y:y*k})};
+cvs.addEventListener('pointerdown',e=>{
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cvs.setPointerCapture(e.pointerId)}catch{}
+  clearTimeout(pressTimer);
+  if(pts.size>1){pinched=true;return}
+  dragging=true;pinched=false;dragMoved=0;yawVel=0;lastPX=e.clientX;lastPY=e.clientY;
+  pressTimer=setTimeout(()=>{if(dragMoved<10&&formedNow()&&onTree(lastPX,lastPY)&&scatterStart<0){scatterStart=performance.now();dragMoved=99;chime([1319,988,784,659],.07);navigator.vibrate?.(30)}},520);
 });
-cvs.addEventListener('pointermove', (e) => {
-  if (!dragging) return;
-  const dx = e.clientX - lastPX, dy = e.clientY - lastPY;
-  lastPX = e.clientX; lastPY = e.clientY;
-  dragMoved += Math.abs(dx) + Math.abs(dy);
-  yawOff += dx * .005; yawVel = dx * .005;
-  viewPitch = Math.max(-.14, Math.min(.45, viewPitch + dy * .003));
+cvs.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId))return;
+  const before=pts.size==2?spread():0;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(before){userZoom=Math.max(.7,Math.min(1.8,userZoom*spread()/before));return}
+  const dx=e.clientX-lastPX,dy=e.clientY-lastPY;lastPX=e.clientX;lastPY=e.clientY;dragMoved+=Math.abs(dx)+Math.abs(dy);
+  yawOff+=dx*.005;yawVel=dx*.005;viewPitch=Math.max(-.14,Math.min(.45,viewPitch+dy*.003));
+  if(view&&sparkles.length<90){const q=toWorld(e.clientX,e.clientY);sparkles.push({x:q.x+(Math.random()-.5)*14,y:q.y+(Math.random()-.5)*14,life:1,r:3+Math.random()*5})}
 });
-cvs.addEventListener('pointerup', () => {
-  dragging = false; cvs.style.cursor = 'grab';
-  if (dragMoved < 6 && performance.now() - downT < 400){
-    const now = performance.now();
-    const formed = now - startT > INTRO_MS + DRAW_MS + 200;
-    if (formed && scatterStart < 0) scatterStart = now;
-  }
-});
-cvs.addEventListener('pointercancel', () => { dragging = false; });
+function lift(e){
+  pts.delete(e.pointerId);clearTimeout(pressTimer);dragging=pts.size>0;
+  if(e.type!=='pointerup'||pinched||dragMoved>10||!formedNow()||!view)return;
+  const x=e.clientX,y=e.clientY;
+  if($w.classList.contains('on')){$w.classList.remove('on');return}
+  const i=boxes.findIndex(b=>Math.hypot(b.x-x,b.y-y)<30);
+  if(i>=0)return openBox(i);
+  const q=toWorld(x,y);
+  if(onTree(x,y)){surge=.8;chime([784,988,1175,1568],.06);for(let n=0;n<46;n++){const p=n/46*.92,h=helix3(p,n*1.3);setTimeout(()=>sparkles.push({x:h.x,y:h.y,life:1,r:6+Math.random()*5}),p*650)}}
+  else if(y<boxes[0]?.y-20){burstFw(q.x,q.y,false);chime([392+Math.random()*500],0);navigator.vibrate?.(12)}
+}
+cvs.addEventListener('pointerup',lift);cvs.addEventListener('pointercancel',lift);
 cvs.addEventListener('wheel', (e) => {
   e.preventDefault();
   userZoom = Math.max(.55, Math.min(2.4, userZoom * (e.deltaY < 0 ? 1.09 : .92)));
@@ -1205,7 +1242,10 @@ function drawPresents(t,a){
   const g=ctx.createRadialGradient(cx,baseY+14,4,cx,baseY+14,R0*1.15);g.addColorStop(0,'rgba(236,246,255,.9)');g.addColorStop(.6,'rgba(185,214,250,.45)');g.addColorStop(1,'rgba(185,214,250,0)');
   ctx.save();ctx.translate(cx,baseY+14);ctx.scale(1,.16);ctx.translate(-cx,-baseY-14);ctx.fillStyle=g;ctx.fillRect(cx-R0*1.2,baseY+14-R0*1.2,R0*2.4,R0*2.4);ctx.restore();
   [[-.70,30,'#e0486b','#ffe2a3'],[-.42,22,'#4a86e8','#eaf6ff'],[.04,19,'#2fb59a','#fff1c9'],[.45,28,'#8d62d9','#ffd0ea'],[.72,21,'#f0a33c','#b8324e']].forEach(([o,z,c,r],i)=>{
-    const x=cx+o*R0-z/2,y=baseY+18-z+(i%2)*4;
+    z*=1.25;const age=opened[i]?performance.now()-opened[i]:0,hop=age&&age<600?Math.sin(age/600*Math.PI)*24:0;
+    const x=cx+o*R0-z/2,y=baseY+18-z+(i%2)*4-hop;
+    const m=ctx.getTransform(),pt=m.transformPoint({x:x+z/2,y:y+z/2+hop}),k=cvs.width/W;view=m;boxes[i]={x:pt.x/k,y:pt.y/k};
+    if(!opened[i]){const d=z*(1.1+.25*Math.sin(t*2.4+i*1.6));ctx.globalAlpha=a*.55;ctx.drawImage(BULBS[1],x+z/2-d/2,y-z*.15-d/2,d,d);ctx.globalAlpha=a}
     const l=ctx.createLinearGradient(x,y,x+z,y+z);l.addColorStop(0,c);l.addColorStop(1,'#1b2140');
     ctx.fillStyle=l;ctx.fillRect(x,y,z,z);
     ctx.fillStyle=r;ctx.fillRect(x+z*.42,y,z*.16,z);ctx.fillRect(x-1,y,z+2,z*.18);
@@ -1489,7 +1529,10 @@ let lastNow = performance.now();
 function frame(now){
   const t = now / 1000;
   const dt = Math.min(3, (now - lastNow) / 16.7); lastNow = now;
+  surge*=Math.pow(.985,dt);
+  if(gated){hold=Math.max(0,Math.min(1,hold+(pressing?dt/80:-dt/45)));startT=now-hold*INTRO_MS*.549;arcEl.style.strokeDashoffset=296*(1-hold);if(hold>=1)openGate()}
   const elapsed = now - startT;
+  skipEl.style.display=!gated&&elapsed<INTRO_MS+DRAW_MS?'block':'none';
   const sk = scatterEnv(now);
   if (!dragging){ yawOff += yawVel; yawVel *= .955; }   // 拖动惯性
   const theta = t * .18 + yawOff;              // 整树缓慢自转 + 鼠标旋转
@@ -1561,6 +1604,7 @@ function frame(now){
       mp = { x: cx + (mp.x - cx) * mb, y: (baseY - 39) + (mp.y - (baseY - 39)) * mb, z: mp.z, s: mp.s };
     }
     if (!launched){ launched = true; spawnRipple(); spawnRipple(); }
+    narrate(Math.min(2,raw*3|0));
     /* 上升气旋星尘 */
     for (let i = 0; i < 3; i++) swirls.push({ a: Math.random()*7, h: Math.random()*.12, sp: .25 + Math.random()*.3, seed: Math.random() });
     if (swirls.length > 240) swirls.splice(0, swirls.length - 240);
@@ -1628,6 +1672,7 @@ function frame(now){
       done = true;
       flashStart = now;
       revealFrom = 1;
+      surge=1.2;chime([523,659,784,1047,1319],.12);
       launchFirework(); launchFirework();
       spawnRipple(); spawnRipple();
       for (let i = 0; i < 34; i++){
@@ -1673,6 +1718,7 @@ function frame(now){
       const p = Math.random() * .92, pt = helix3(p, theta);
       sparkles.push({ x: pt.x + (Math.random()-.5)*8, y: pt.y + (Math.random()-.5)*8, life: 1, r: 3 + Math.random()*4 });
     }
+    if(!hinted&&since>2600){hinted=true;againEl.style.display='block';document.body.classList.remove('pre');say('点礼物 · 拆悄悄话<br>点天空放烟花，长按树化作星光',5200)}
     if (!captionShown && since > 650){
       captionShown = true;
       captionEl.classList.add('show');
@@ -1792,6 +1838,31 @@ document.getElementById('diyCopy')?.addEventListener('click', async (e) => {
   } catch { applyBlessing('', raw.slice(0, 60), '', false); }
 })();
 
+const gate=document.getElementById('gate'),arcEl=document.getElementById('arc'),lineEl=document.getElementById('line'),skipEl=document.getElementById('skip'),againEl=document.getElementById('again'),$w=document.getElementById('wish');
+function say(html,ms){lineEl.innerHTML=html;lineEl.getAnimations().forEach(a=>a.cancel());
+  lineEl.animate([{opacity:0,filter:'blur(8px)',transform:'translateY(10px)'},{opacity:1,filter:'blur(0)',transform:'none',offset:.22},{opacity:1,offset:.8},{opacity:0,filter:'blur(6px)'}],{duration:ms,fill:'forwards'})}
+function narrate(n){if(n===lineAt)return;lineAt=n;say(['雪，轻轻落下来','极光为你醒来','愿望，正在发光'][n],2350)}
+let AC;
+function chime(notes,gap){try{AC??=new(window.AudioContext||window.webkitAudioContext)();AC.resume();
+  notes.forEach((f,i)=>{const o=AC.createOscillator(),v=AC.createGain(),s=AC.currentTime+i*gap;o.frequency.value=f;v.gain.setValueAtTime(0,s);v.gain.linearRampToValueAtTime(.07,s+.015);v.gain.exponentialRampToValueAtTime(.001,s+1.3);o.connect(v);v.connect(AC.destination);o.start(s);o.stop(s+1.4)})}catch{}}
+function openGate(){gated=false;pressing=false;gate.classList.add('off');chime([392,523,659],.08);navigator.vibrate?.([20,40,60])}
+function onTree(x,y){if(!view)return false;const k=cvs.width/W,a=view.transformPoint({x:cx,y:topY}),b=view.transformPoint({x:cx,y:baseY-24}),u=(y-a.y/k)/((b.y-a.y)/k);
+  return u>0&&u<1&&Math.abs(x-a.x/k)<baseR*view.a/k*u+18}
+const WISHES=['愿你今年所有的努力，<br>都有回音。','愿你想见的人，<br>也正想见你。','累的时候记得，<br>你也值得被好好照顾。','好运不用排队，<br>今晚直接到你这里。','愿新的一年，<br>你常常笑出声来。'];
+function openBox(i){opened[i]=performance.now();const n=opened.filter(Boolean).length;
+  $w.innerHTML=`<small>第 ${i+1} 份悄悄话</small><p>${WISHES[i]}</p><em>${n<5?'已拆 '+n+' / 5 · 轻点收起':'五份心意，全部送达'}</em>`;$w.classList.add('on');
+  chime([659,880,1175],.09);navigator.vibrate?.(20);const q=toWorld(boxes[i].x,boxes[i].y-150);burstFw(q.x,q.y,true);
+  if(n===5){surge=1.3;for(let k=0;k<7;k++)setTimeout(launchFirework,k*240)}}
+$w.onclick=()=>$w.classList.remove('on');
+gate.addEventListener('pointerdown',e=>{pressing=true;chime([],0);try{gate.setPointerCapture(e.pointerId)}catch{}});
+['pointerup','pointercancel'].forEach(n=>gate.addEventListener(n,()=>pressing=false));
+gate.addEventListener('contextmenu',e=>e.preventDefault());
+skipEl.onclick=()=>{startT=performance.now()-INTRO_MS-DRAW_MS;erupted=true;lineEl.getAnimations().forEach(a=>a.cancel())};
+againEl.onclick=()=>{reset(performance.now());gated=true;hold=0;hinted=false;lineAt=-1;opened=[];boxes=[];view=null;userZoom=1;
+  gate.classList.remove('off');againEl.style.display='none';diyPanel.classList.remove('open');document.body.classList.add('pre')};
+document.body.classList.add('pre');
+if(toLineEl.style.display==='block')document.getElementById('gTo').textContent=toLineEl.textContent.replace('FOR · ','致 ');
+if(fromLineEl.style.display==='block')document.getElementById('gFrom').textContent=fromLineEl.textContent.replace('—— ','')+' 为你点了一棵树';
 window.addEventListener('resize', resize);
 resize();
 requestAnimationFrame(frame);
